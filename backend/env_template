@@ -1,0 +1,7 @@
+PORT=5000
+NODE_ENV=development
+DBURL=
+GMAIL_USER=
+APP_PASS=
+FRONTEND_URL=http://localhost:3000
+JWT_SECRET=

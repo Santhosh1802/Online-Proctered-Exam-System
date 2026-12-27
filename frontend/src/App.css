@@ -1,0 +1,13 @@
+.toggle-button-container {
+  position: fixed;
+  top: 0.75rem;
+  right: 1rem;
+  z-index: 60;
+}
+
+.loading-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
