@@ -2,6 +2,9 @@ const bcrypt = require("bcrypt");
 const nodemailer = require("nodemailer");
 const jwt = require("jsonwebtoken");
 const Login = require("../models/LoginSchema");
+const Teacher = require("../models/TeacherSchema");
+const Student = require("../models/StudentSchema");
+const Test = require("../models/TestSchema");
 const { issueSessionCookie, clearSessionCookie } = require("../utils/cookie");
 
 const getPrimaryFrontendUrl = () => {
@@ -286,6 +289,65 @@ const resetPassword = async (req, res) => {
   }
 };
 
+const handleUpdateDemoDates = async (req, res) => {
+  try {
+    const now = new Date();
+    const oneWeekLater = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+
+    const demoTeacher = await Teacher.findOne({
+      email: "teacher.demo@proctorai.edu",
+    }).select("_id");
+
+    if (!demoTeacher) {
+      return res.status(404).json({
+        error: "Demo teacher not found. Run seed script first.",
+      });
+    }
+
+    const testUpdateResult = await Test.updateMany(
+      { teacher_id: demoTeacher._id },
+      {
+        $set: {
+          start_date: now,
+          end_date: oneWeekLater,
+        },
+      }
+    );
+
+    const demoTests = await Test.find({ teacher_id: demoTeacher._id }).select(
+      "_id"
+    );
+    const demoTestIds = demoTests.map((t) => t._id);
+
+    await Student.updateMany(
+      {
+        email: {
+          $in: ["student1.demo@proctorai.edu", "student2.demo@proctorai.edu"],
+        },
+        "ongoingTests.testId": { $in: demoTestIds },
+      },
+      {
+        $set: {
+          "ongoingTests.$[].start_date": now,
+          "ongoingTests.$[].end_date": oneWeekLater,
+        },
+      }
+    );
+
+    return res.status(200).json({
+      message: "Demo assessment dates updated to a 1-week window",
+      start_date: now.toISOString(),
+      end_date: oneWeekLater.toISOString(),
+      updatedTests: testUpdateResult.modifiedCount,
+    });
+  } catch (error) {
+    console.error("Update demo dates error:", error.message);
+    return res.status(500).json({
+      error: "Failed to update demo assessment dates",
+    });
+  }
+};
+
 module.exports = {
   handleUserLogin,
   handleStudentRegister,
@@ -294,4 +356,5 @@ module.exports = {
   handleLogout,
   resetPassword,
   handleSessionCheck,
+  handleUpdateDemoDates,
 };

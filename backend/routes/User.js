@@ -8,6 +8,7 @@ const {
   handleLogout,
   resetPassword,
   handleSessionCheck,
+  handleUpdateDemoDates,
 } = require("../controllers/UserController");
 const {
   isAuthenticated,
@@ -22,5 +23,6 @@ router.post("/logout", handleLogout);
 router.post("/reset-password", isAuthenticated, resetPassword);
 router.get("/session", isAuthenticatedWithRefresh, handleSessionCheck);
 router.post("/refresh-session", isAuthenticatedWithRefresh, handleSessionCheck);
+router.get("/update-demo-dates", handleUpdateDemoDates);
 
 module.exports = router;
