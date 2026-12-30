@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { Button } from "primereact/button";
@@ -6,30 +6,10 @@ import { Tag } from "primereact/tag";
 import "./Home.css";
 
 const TELEMETRY_SIGNALS = [
-  {
-    icon: "pi pi-video",
-    name: "Face Presence Detection",
-    tech: "TensorFlow.js · MediaPipe",
-    status: "Active",
-  },
-  {
-    icon: "pi pi-mobile",
-    name: "Mobile Phone Detection",
-    tech: "COCO-SSD Object Model",
-    status: "Active",
-  },
-  {
-    icon: "pi pi-volume-up",
-    name: "Ambient Noise Monitoring",
-    tech: "Web Audio API Analyzer",
-    status: "Active",
-  },
-  {
-    icon: "pi pi-window-maximize",
-    name: "Tab-Switch Guard",
-    tech: "Page Visibility API",
-    status: "Active",
-  },
+  { icon: "pi pi-video", label: "Face: 1 Detected" },
+  { icon: "pi pi-mobile", label: "Phone: Clear" },
+  { icon: "pi pi-volume-up", label: "Audio: Quiet" },
+  { icon: "pi pi-window-maximize", label: "Tab: Focused" },
 ];
 
 const FEATURES = [
@@ -100,39 +80,60 @@ const WORKFLOW_STEPS = [
 
 const ROLE_PORTALS = [
   {
+    key: "admin",
     role: "Administrator",
     severity: "danger",
     icon: "pi pi-cog",
-    summary: "Central control over users, bulk onboarding, and platform analytics.",
+    summary:
+      "Central control over users, bulk onboarding, and platform-wide analytics.",
     capabilities: [
       "Create & manage teachers and students",
       "Bulk upload student rosters via Excel (.xlsx)",
       "Monitor active users and ongoing tests",
       "Export institution-wide reports and charts",
     ],
+    highlights: [
+      { label: "User Provisioning", value: "Single + Bulk Excel" },
+      { label: "System Metrics", value: "Live Dashboard" },
+      { label: "Audit Exports", value: "XLSX & Charts" },
+    ],
   },
   {
+    key: "teacher",
     role: "Teacher / Instructor",
     severity: "info",
     icon: "pi pi-briefcase",
-    summary: "End-to-end assessment creation, proctoring setup, and grading insights.",
+    summary:
+      "End-to-end assessment creation, proctoring setup, and grading insights.",
     capabilities: [
       "Author 4 question types with optional images",
       "Toggle Face, Noise, and Tab-Switch proctoring",
       "Assign tests by department, batch, and section",
       "Review score distributions & proctoring flags",
     ],
+    highlights: [
+      { label: "Question Types", value: "4 Formats" },
+      { label: "Proctor Rules", value: "Configurable" },
+      { label: "Class Analytics", value: "Box, Bar & Radar" },
+    ],
   },
   {
+    key: "student",
     role: "Student / Candidate",
     severity: "success",
     icon: "pi pi-graduation-cap",
-    summary: "Distraction-free exam workspace with transparent post-test reporting.",
+    summary:
+      "Distraction-free exam workspace with transparent post-test reporting.",
     capabilities: [
       "View ongoing, completed, and expired tests",
       "Hardware check & clear instructions before launch",
       "Real-time countdown timer & auto-submission",
       "Download detailed PDF performance & flag reports",
+    ],
+    highlights: [
+      { label: "Exam Experience", value: "Browser-Native" },
+      { label: "Timer Recovery", value: "Persisted State" },
+      { label: "Scorecard", value: "Instant PDF" },
     ],
   },
 ];
@@ -173,8 +174,14 @@ const DASHBOARD_BY_ROLE = {
 export default function Home({ isDarkTheme }) {
   const navigate = useNavigate();
   const { loggedIn, user_type } = useSelector((state) => state.user);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeRoleKey, setActiveRoleKey] = useState("admin");
+
+  const activePortal =
+    ROLE_PORTALS.find((p) => p.key === activeRoleKey) || ROLE_PORTALS[0];
 
   const scrollToSection = (id) => {
+    setMobileMenuOpen(false);
     const el = document.getElementById(id);
     if (el) {
       el.scrollIntoView({ behavior: "smooth" });
@@ -188,7 +195,10 @@ export default function Home({ isDarkTheme }) {
       {/* Top Navigation */}
       <header className="pp-nav">
         <div className="pp-nav-inner">
-          <div className="pp-brand" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
+          <div
+            className="pp-brand"
+            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          >
             <span className="pp-brand-icon">
               <i className="pi pi-shield" />
             </span>
@@ -251,7 +261,56 @@ export default function Home({ isDarkTheme }) {
                 onClick={() => navigate("/login")}
               />
             )}
+            <Button
+              icon={mobileMenuOpen ? "pi pi-times" : "pi pi-bars"}
+              text
+              rounded
+              size="small"
+              className="pp-mobile-menu-btn"
+              aria-label="Toggle navigation menu"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+            />
           </div>
+        </div>
+
+        {/* Mobile Drawer */}
+        <div
+          className={`pp-mobile-drawer ${
+            mobileMenuOpen ? "pp-mobile-drawer--open" : ""
+          }`}
+        >
+          <button
+            type="button"
+            className="pp-nav-link"
+            style={{ textAlign: "left" }}
+            onClick={() => scrollToSection("features")}
+          >
+            Features
+          </button>
+          <button
+            type="button"
+            className="pp-nav-link"
+            style={{ textAlign: "left" }}
+            onClick={() => scrollToSection("workflow")}
+          >
+            How It Works
+          </button>
+          <button
+            type="button"
+            className="pp-nav-link"
+            style={{ textAlign: "left" }}
+            onClick={() => scrollToSection("roles")}
+          >
+            Portals
+          </button>
+          <button
+            type="button"
+            className="pp-nav-link"
+            style={{ textAlign: "left" }}
+            onClick={() => scrollToSection("security")}
+          >
+            Security
+          </button>
         </div>
       </header>
 
@@ -297,55 +356,76 @@ export default function Home({ isDarkTheme }) {
               </div>
               <div className="pp-hero-trust">
                 <span>
-                  <i className="pi pi-check-circle" style={{ color: "#10b981" }} />
+                  <i
+                    className="pi pi-check-circle"
+                    style={{ color: "#10b981" }}
+                  />
                   Client-side TensorFlow.js
                 </span>
                 <span>
-                  <i className="pi pi-check-circle" style={{ color: "#10b981" }} />
-                  No browser extensions needed
+                  <i
+                    className="pi pi-check-circle"
+                    style={{ color: "#10b981" }}
+                  />
+                  Zero browser extensions
                 </span>
                 <span>
-                  <i className="pi pi-check-circle" style={{ color: "#10b981" }} />
+                  <i
+                    className="pi pi-check-circle"
+                    style={{ color: "#10b981" }}
+                  />
                   PDF &amp; Excel reporting
                 </span>
               </div>
             </div>
 
-            {/* Live Proctoring Telemetry Preview Card */}
-            <div className="pp-telemetry-card">
-              <div className="pp-telemetry-header">
-                <div>
-                  <strong style={{ fontSize: "1.05rem" }}>
-                    Proctoring Engine
-                  </strong>
-                  <div style={{ fontSize: "0.85rem", opacity: 0.75 }}>
-                    Real-time browser integrity signals
-                  </div>
+            {/* Interactive Live Proctoring Workspace Preview */}
+            <div className="pp-preview-shell">
+              <div className="pp-preview-topbar">
+                <div className="pp-window-dots">
+                  <span style={{ backgroundColor: "#ef4444" }} />
+                  <span style={{ backgroundColor: "#f59e0b" }} />
+                  <span style={{ backgroundColor: "#10b981" }} />
                 </div>
+                <span style={{ fontSize: "0.82rem", fontWeight: 700, opacity: 0.8 }}>
+                  Live Exam · 14:32 Left
+                </span>
                 <span className="pp-status-pill">
-                  <i className="pi pi-circle-fill" style={{ fontSize: "0.55rem" }} />
-                  Monitoring Ready
+                  <i
+                    className="pi pi-circle-fill"
+                    style={{ fontSize: "0.55rem" }}
+                  />
+                  Verified
                 </span>
               </div>
-              <div className="pp-telemetry-list">
-                {TELEMETRY_SIGNALS.map((signal) => (
-                  <div className="pp-telemetry-item" key={signal.name}>
-                    <div className="pp-telemetry-left">
-                      <span className="pp-telemetry-icon">
-                        <i className={signal.icon} />
-                      </span>
-                      <div>
-                        <div style={{ fontWeight: 700, fontSize: "0.95rem" }}>
-                          {signal.name}
-                        </div>
-                        <div style={{ fontSize: "0.8rem", opacity: 0.75 }}>
-                          {signal.tech}
-                        </div>
-                      </div>
-                    </div>
-                    <Tag value={signal.status} severity="success" />
+
+              <div className="pp-preview-body">
+                <div className="pp-preview-cam-row">
+                  <div className="pp-cam-box" aria-hidden="true">
+                    <i
+                      className="pi pi-user"
+                      style={{ fontSize: "2rem", color: "var(--pp-accent)" }}
+                    />
                   </div>
-                ))}
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: "0.98rem", marginBottom: "0.25rem" }}>
+                      AI Proctoring Engine
+                    </div>
+                    <div style={{ fontSize: "0.84rem", color: "var(--pp-muted)", lineHeight: 1.45 }}>
+                      Continuous webcam, audio, and focus telemetry running
+                      locally in the candidate&apos;s browser.
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pp-telemetry-list">
+                  {TELEMETRY_SIGNALS.map((signal) => (
+                    <div className="pp-telemetry-chip" key={signal.label}>
+                      <i className={signal.icon} />
+                      <span style={{ fontWeight: 600 }}>{signal.label}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
@@ -362,15 +442,21 @@ export default function Home({ isDarkTheme }) {
             </div>
             <div>
               <div className="pp-stat-value">4 Formats</div>
-              <div className="pp-stat-label">MCQ, Multi, True/False &amp; Fill-in</div>
+              <div className="pp-stat-label">
+                MCQ, Multi, True/False &amp; Fill-in
+              </div>
             </div>
             <div>
               <div className="pp-stat-value">3 Portals</div>
-              <div className="pp-stat-label">Admin, Teacher &amp; Student Views</div>
+              <div className="pp-stat-label">
+                Admin, Teacher &amp; Student Views
+              </div>
             </div>
             <div>
               <div className="pp-stat-value">PDF &amp; XLSX</div>
-              <div className="pp-stat-label">One-Click Audit &amp; Score Exports</div>
+              <div className="pp-stat-label">
+                One-Click Audit &amp; Score Exports
+              </div>
             </div>
           </div>
         </div>
@@ -392,6 +478,7 @@ export default function Home({ isDarkTheme }) {
           <div className="pp-grid-3">
             {FEATURES.map((feature) => (
               <div className="pp-card" key={feature.title}>
+                <span className="pp-card-accent-bar" />
                 <div>
                   <span className="pp-card-icon">
                     <i className={feature.icon} />
@@ -429,7 +516,7 @@ export default function Home({ isDarkTheme }) {
         </div>
       </section>
 
-      {/* Role-Based Portals Section */}
+      {/* Interactive Role-Based Portals Section */}
       <section id="roles" className="pp-section">
         <div className="pp-container">
           <div className="pp-section-header">
@@ -437,45 +524,71 @@ export default function Home({ isDarkTheme }) {
               Dedicated Portals for Every Role
             </h2>
             <p className="pp-section-subtitle">
-              Each user logs into a tailored workspace backed by strict
-              role-based access control.
+              Select a role below to preview its workspace capabilities, then
+              try it live in our Demo environment.
             </p>
           </div>
-          <div className="pp-grid-3">
+
+          <div className="pp-role-tabs" role="tablist" aria-label="Role Portals">
             {ROLE_PORTALS.map((portal) => (
-              <div className="pp-card" key={portal.role}>
-                <div>
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      marginBottom: "1rem",
-                    }}
-                  >
-                    <span className="pp-card-icon" style={{ marginBottom: 0 }}>
-                      <i className={portal.icon} />
-                    </span>
-                    <Tag value={portal.role} severity={portal.severity} />
-                  </div>
-                  <p className="pp-card-text">{portal.summary}</p>
-                  <ul className="pp-role-list">
-                    {portal.capabilities.map((cap) => (
-                      <li key={cap}>
-                        <i className="pi pi-check-circle" />
-                        <span>{cap}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <Button
-                  label="Try in Demo"
-                  icon="pi pi-arrow-right"
-                  outlined
-                  onClick={() => navigate("/demo")}
+              <Button
+                key={portal.key}
+                label={portal.role}
+                icon={portal.icon}
+                outlined={activeRoleKey !== portal.key}
+                onClick={() => setActiveRoleKey(portal.key)}
+              />
+            ))}
+          </div>
+
+          <div className="pp-role-showcase">
+            <div>
+              <div style={{ marginBottom: "0.75rem" }}>
+                <Tag
+                  value={activePortal.role}
+                  severity={activePortal.severity}
                 />
               </div>
-            ))}
+              <h3 style={{ fontSize: "1.45rem", margin: "0 0 0.6rem" }}>
+                {activePortal.role} Workspace
+              </h3>
+              <p className="pp-card-text">{activePortal.summary}</p>
+              <ul className="pp-role-list">
+                {activePortal.capabilities.map((cap) => (
+                  <li key={cap}>
+                    <i className="pi pi-check-circle" />
+                    <span>{cap}</span>
+                  </li>
+                ))}
+              </ul>
+              <Button
+                label={`Try ${activePortal.role} in Demo`}
+                icon="pi pi-arrow-right"
+                onClick={() => navigate("/demo")}
+              />
+            </div>
+
+            <div className="pp-role-metrics-box">
+              {activePortal.highlights.map((item) => (
+                <div
+                  key={item.label}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    paddingBottom: "0.75rem",
+                    borderBottom: "1px solid var(--pp-border)",
+                  }}
+                >
+                  <span style={{ color: "var(--pp-muted)", fontSize: "0.92rem" }}>
+                    {item.label}
+                  </span>
+                  <strong style={{ color: "var(--pp-accent)" }}>
+                    {item.value}
+                  </strong>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>
@@ -495,8 +608,17 @@ export default function Home({ isDarkTheme }) {
           <div className="pp-grid-2">
             {SECURITY_PILLARS.map((pillar) => (
               <div className="pp-card" key={pillar.title}>
-                <div style={{ display: "flex", gap: "1rem", alignItems: "flex-start" }}>
-                  <span className="pp-card-icon" style={{ flexShrink: 0, marginBottom: 0 }}>
+                <div
+                  style={{
+                    display: "flex",
+                    gap: "1rem",
+                    alignItems: "flex-start",
+                  }}
+                >
+                  <span
+                    className="pp-card-icon"
+                    style={{ flexShrink: 0, marginBottom: 0 }}
+                  >
                     <i className={pillar.icon} />
                   </span>
                   <div>
@@ -514,7 +636,12 @@ export default function Home({ isDarkTheme }) {
       <section className="pp-section">
         <div className="pp-container">
           <div className="pp-cta-banner">
-            <h2 style={{ fontSize: "clamp(1.6rem, 3vw, 2.2rem)", margin: "0 0 0.75rem" }}>
+            <h2
+              style={{
+                fontSize: "clamp(1.6rem, 3vw, 2.2rem)",
+                margin: "0 0 0.75rem",
+              }}
+            >
               Explore ProctorPulse Live in Seconds
             </h2>
             <p
